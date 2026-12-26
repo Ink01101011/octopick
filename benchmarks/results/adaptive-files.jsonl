@@ -1,0 +1,1 @@
+{"files":267,"bytes":9255419,"queries":26,"readTokenizeMs":631.25,"indexMs":151.84,"scanRead":{"p50":341.3571,"p95":390.2762},"scanCached":{"p50":1.0143,"p95":2.9944},"indexed":{"p50":0.2185,"p95":0.4361},"exact":true}
