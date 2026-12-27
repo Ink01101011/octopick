@@ -1,4 +1,4 @@
-// What the tarball holds: the built form of each source file, LICENSE, README and package.json, and no local path.
+// What the tarball holds: the built form of each source file, CHANGELOG, LICENSE, README and package.json, and no local path.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -11,7 +11,7 @@ const pack = Array.isArray(report) ? report[0] : Object.values(report)[0];
 const sources = readdirSync(join(root, 'src'), { recursive: true })
   .filter((name) => name.endsWith('.ts') && !name.endsWith('.d.ts'));
 const built = sources.flatMap((name) => [name.replace(/\.ts$/, '.js'), name.replace(/\.ts$/, '.d.ts')]);
-const expected = ['LICENSE', 'README.md', 'package.json', ...built.map((name) => 'dist/' + name)].sort();
+const expected = ['CHANGELOG.md', 'LICENSE', 'README.md', 'package.json', ...built.map((name) => 'dist/' + name)].sort();
 assert.deepEqual(pack.files.map((f) => f.path).sort(), expected, 'files in the tarball');
 
 const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
@@ -20,7 +20,7 @@ for (const field of ['dependencies', 'optionalDependencies', 'peerDependencies',
 }
 
 // The tarball's text is the root files plus what the compiler emits from `src/`; `emitted` is that same output.
-const texts = ['LICENSE', 'README.md', 'package.json', ...sources.map((name) => join('src', name))].map((n) => join(root, n));
+const texts = ['CHANGELOG.md', 'LICENSE', 'README.md', 'package.json', ...sources.map((name) => join('src', name))].map((n) => join(root, n));
 texts.push(...built.map((name) => join(emitted, name)));
 const local = /(?<![\w.])\/(Users|home|private|var\/folders|tmp)\/|[A-Za-z]:\\|file:\/\//;
 for (const file of texts) {

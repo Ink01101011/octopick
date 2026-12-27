@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "octopick"
 # The version of package.json in Python's spelling; scripts/wheel.sh refuses another one.
-version = "0.1.0a0"
+version = "0.1.0"
 description = "A zero-runtime-dependency, embeddable adaptive retrieval engine. One engine. Many ways to find."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -15,12 +15,26 @@ requires-python = ">=3.11"
 license = "MIT AND BSD-3-Clause AND SunPro AND Unicode-3.0"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.txt"]
 keywords = ["retrieval", "search", "index", "bm25", "local-first"]
-# Not published: PyPI refuses an upload that has this classifier.
-classifiers = ["Development Status :: 3 - Alpha", "Private :: Do Not Upload"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Software Development :: Libraries",
+  "Topic :: Text Processing :: Indexing",
+  "Typing :: Typed",
+]
 dependencies = []
 
 [project.urls]
 Homepage = "https://github.com/Ink01101011/octopick"
+Repository = "https://github.com/Ink01101011/octopick"
+Changelog = "https://github.com/Ink01101011/octopick/blob/main/CHANGELOG.md"
 Issues = "https://github.com/Ink01101011/octopick/issues"
 
 [tool.setuptools.packages.find]

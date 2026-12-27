@@ -7,39 +7,54 @@ terms (BM25), follows the references between them, and sends each request to the
 lexical, related or semantic. The core reads no files, opens no network connection, holds no model and has no runtime
 dependency. You supply the tokenizing, the storage and, if you want one, a semantic provider.
 
-> **Status:** 0.1.0-alpha.0, experimental, **not published**. `private: true` keeps it from being published by accident.
+> **Status:** 0.1.0, the first release. The API may still change before 1.0. [Changelog](https://github.com/Ink01101011/octopick/blob/main/CHANGELOG.md).
 
 | Part | State |
 |---|---|
 | `DeltaIndex` (`upsert`, `delete`, `has`, `df`, `lexical`, `related`, `walk`), `projectRuns`, `route` | works |
 | `RowTable`, `PostingTable` | works |
-| `FileIndex` (`octopick/files`), `nodeFileHost` (`octopick/node`) | works, [with limits](#limits-of-the-file-index) |
-| Python package ([python/](python/README.md)) | works, built from a clone; not on PyPI |
+| `FileIndex` (`octopick/files`), `nodeFileHost` (`octopick/node`) | works, [with limits](https://github.com/Ink01101011/octopick/blob/main/README.md#limits-of-the-file-index) |
+| Python package ([its README](https://github.com/Ink01101011/octopick/blob/main/python/README.md)) | works |
 | Persistent storage, a semantic provider | not there |
 
 ## Install
 
-It is not on npm yet, so `npm install octopick` does not give you this package. Build a tarball from a clone and
-install that:
-
 ```sh
-git clone https://github.com/Ink01101011/octopick.git
-cd octopick
-git checkout release/0.1.0
-npm ci
-npm pack
-cd ../your-project
-npm install ../octopick/octopick-0.1.0-alpha.0.tgz
+npm install octopick
 ```
 
 Node 20 or later. The package is ES modules only; TypeScript needs `moduleResolution` `node16`, `nodenext` or
 `bundler`.
 
-`scripts/consumer.sh` checks this path: it packs, installs the tarball offline into an empty project and runs
-JavaScript, strict TypeScript and the examples below. It runs on macOS and, for each pull request, on Linux.
+```sh
+pip install octopick
+```
 
-For Python, `scripts/wheel.sh <folder>` builds a wheel and a source archive of the same engine without network and
-checks them; [python/README.md](python/README.md) says what it needs. Python 3.11 or later, no dependency.
+Python 3.11 or later. Neither package has a runtime dependency. The TypeScript examples are below; the same engine in
+Python:
+
+```python
+from octopick import DeltaIndex, route
+
+index = DeltaIndex()
+index.upsert({"id": "guide.md", "terms": [("memory", 2), ("search", 1)]})
+index.upsert({"id": "notes.md", "terms": [("memory", 1), ("food", 3)]})
+
+found = route({"kind": "lexical", "query": "memory", "k": 3}, {"lexical": lambda r: index.lexical([r["query"]], r["k"])})
+for hit in found["value"]:
+    print(hit["id"], f"{hit['score']:.3f}")
+```
+
+```text
+guide.md 0.261
+notes.md 0.172
+```
+
+From a clone, `npm ci && npm pack` makes the npm tarball, and `scripts/wheel.sh <folder>` makes the wheel and the source
+archive without network and checks them; [python/README.md](https://github.com/Ink01101011/octopick/blob/main/python/README.md) says what it needs.
+
+`scripts/consumer.sh` checks the npm path: it packs, installs the tarball offline into an empty project and runs
+JavaScript, strict TypeScript and the TypeScript examples. It runs on macOS and, for each pull request, on Linux.
 
 ## One example per kind of search
 
@@ -158,7 +173,7 @@ console.log(JSON.stringify(result));
 `projectRuns` keeps only the rows that a query can touch. A run is a flat list of
 `[firstRow, rowCount, weight, ...]`. `null` means "score every row" (damaged input, or too many rows to be worth
 it), never "nothing found". It pays when ranking one row is costly. With a cheap scorer it gains little or loses, even when
-a query touches few rows: see [the measurements](benchmarks/README.md).
+a query touches few rows: see [the measurements](https://github.com/Ink01101011/octopick/blob/main/benchmarks/README.md).
 
 ```ts
 import { projectRuns } from "octopick";
@@ -172,9 +187,10 @@ console.log(JSON.stringify(projectRuns([[2, 2, 1], [7, 1, 3]], 100)));
 
 ## Development
 
-- [Architecture](docs/ARCHITECTURE.md)
-- [Roadmap and release gates](docs/ROADMAP.md)
-- [Measurements](benchmarks/README.md)
-- [Contributing](CONTRIBUTING.md)
+- [Changelog](https://github.com/Ink01101011/octopick/blob/main/CHANGELOG.md)
+- [Architecture](https://github.com/Ink01101011/octopick/blob/main/docs/ARCHITECTURE.md)
+- [Roadmap and release gates](https://github.com/Ink01101011/octopick/blob/main/docs/ROADMAP.md)
+- [Measurements](https://github.com/Ink01101011/octopick/blob/main/benchmarks/README.md)
+- [Contributing](https://github.com/Ink01101011/octopick/blob/main/CONTRIBUTING.md)
 
 MIT.
