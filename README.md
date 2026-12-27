@@ -157,7 +157,8 @@ console.log(JSON.stringify(result));
 
 `projectRuns` keeps only the rows that a query can touch. A run is a flat list of
 `[firstRow, rowCount, weight, ...]`. `null` means "score every row" (damaged input, or too many rows to be worth
-it), never "nothing found".
+it), never "nothing found". It pays when ranking one row is costly. With a cheap scorer it gains little or loses, even when
+a query touches few rows: see [the measurements](benchmarks/README.md).
 
 ```ts
 import { projectRuns } from "octopick";

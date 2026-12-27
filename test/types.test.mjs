@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
@@ -38,4 +40,10 @@ test('public names are the ones written down', () => {
     const module = checker.getSymbolAtLocation(statement.moduleSpecifier);
     assert.deepEqual(checker.getExportsOfModule(module).map((s) => s.name).sort(), expected, name);
   }
+});
+
+test('the package exports these paths, its own package.json among them', () => {
+  const manifest = createRequire(import.meta.url)('octopick/package.json');
+  assert.deepEqual(manifest, JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')));
+  assert.deepEqual(Object.keys(manifest.exports), ['.', './files', './node', './package.json']);
 });

@@ -23,6 +23,7 @@ per operation; `n` is the number of samples, after a warm-up of a third as many.
 ## Results
 
 Measured on 28 December 2026: Apple M4 Pro (12 cores), macOS 27.2.1, Node 24.24.0, Python 3.12.13, no other heavy job running.
+The engine timed is the `src` tree `802c9b35c256f5db8e2a5ba0c759eaaf38d464e5` (`git rev-parse HEAD:src` says which one you have).
 Median milliseconds per operation, `base` → `new`; **bold** where `DeltaIndex` or `projectRuns` is slower than `base` by more
 than 10%. For `build`, `base` is the first prototype. All values with their A/A spread and 95th percentile: `node benchmarks/table.mjs`.
 
@@ -67,7 +68,10 @@ than 10%. For `build`, `base` is the first prototype. All values with their A/A 
 Where it does not help:
 
 - `projection`: with this small scorer, picking the rows costs about as much as scoring them. At 20% of the rows it is slower than
-  scoring all of them in both runtimes. Use `projectRuns` when a query touches few rows or the ranking of a row is costly.
+  scoring all of them in both runtimes. A query that touches few rows is no reason by itself: at 4% of rows it is still slower
+  up to 10,000 rows in Node and up to 1,000 in Python. `projectRuns` pays when ranking one row is costly.
+- Python, 300 terms, k 10, 100,000 documents: the median is below that of the scan, but the 95th percentile is slower
+  (2.4 s against 1.5 s, from 9 samples).
 - Python, up to 10,000 documents: a document that 10% of the others refer to is found a quarter to two thirds slower than
   by a scan (0.05 ms at 10,000), and with 100 documents a broad query is slower than a scan (0.03 ms).
 
@@ -81,12 +85,13 @@ Memory of one index in MB, two processes each gave the same value:
 
 ## Run
 
-From the repository root. The prototype is built beside the repository, not in it:
+From the root of a clone with its history. `crabpot` is the compiler that `python/host/crabpot.pin` names, on `PATH`; Python
+is 3.11 or later. The prototype is built beside the repository, not in it:
 
 ```sh
 npm ci && npm run build
 mkdir -p /tmp/proto/tree /tmp/proto/py/octo_proto
-git archive b214970 src | tar -x -C /tmp/proto/tree
+git archive b214970 src package.json | tar -x -C /tmp/proto/tree
 npx tsc --target ES2022 --module NodeNext --moduleResolution NodeNext --strict --noUncheckedIndexedAccess \
   --rootDir /tmp/proto/tree/src --outDir /tmp/proto/js /tmp/proto/tree/src/index.ts
 echo '{"type":"module"}' > /tmp/proto/js/package.json

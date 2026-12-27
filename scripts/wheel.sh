@@ -2,6 +2,7 @@
 # Build the wheel and the sdist of the Python package without network, check what they hold, install the wheel into an
 # empty environment of each supported Python, and there run the shared fixtures and a type checked consumer.
 # Needs a Python with setuptools 77 or later ($OCTOPICK_BUILD_PYTHON, else the first one on PATH) and `pyright` on PATH.
+# Runs in a git checkout and refuses untracked files under python/src.
 # With a folder, the two files are copied there once everything has passed. Exit 0 = everything passed, 1 = something
 # failed or a tool is missing, 64 = wrong usage.
 set -euo pipefail
@@ -12,6 +13,12 @@ case "${1:-}" in -*) echo 'usage: wheel.sh [folder]' >&2; exit 64 ;; esac
 die() { echo "wheel: $*" >&2; exit 1; }
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
+
+# The files are built from the working tree: one that git does not track, ignored or not, would go into them unseen.
+UNTRACKED=$(git -C "$ROOT" ls-files --others -- python/src) || die 'git cannot say which files under python/src are tracked'
+UNTRACKED=$(printf '%s\n' "$UNTRACKED" | sed -e '/__pycache__\//d' -e '/^$/d')
+[ -z "$UNTRACKED" ] || die "untracked files under python/src, add them to git or remove them:
+$UNTRACKED"
 VERSIONS='3.11 3.12 3.13 3.14'
 
 BUILD=

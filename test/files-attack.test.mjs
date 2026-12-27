@@ -225,13 +225,18 @@ test('files attack: without O_NOFOLLOW_ANY the system must say where the open fi
   assert.deepEqual(watched(root).index.refresh(), { ...nothing, skipped: [['a.md', 'unreadable']] });
 });
 
-/** Swaps the folder `root/sub` and a link to `away` until it is stopped, or for five seconds at most. */
+/**
+ * Swaps the folder `root/sub` and a link to `away` until it is stopped, or for five seconds at most. The folder
+ * stands still for 5 ms after every 200 swaps: without a pause a slow machine may never finish reading one file.
+ */
 const SWAP = `
 const fs = require('node:fs');
 const [top, sub, link] = process.argv.slice(1);
 const end = Date.now() + 5000;
 process.stdout.write('going');
-while (Date.now() < end) {
+const still = new Int32Array(new SharedArrayBuffer(4));
+for (let i = 1; Date.now() < end; i++) {
+  if (i % 200 === 0) Atomics.wait(still, 0, 0, 5);
   fs.renameSync(sub, top + '/spare');
   fs.renameSync(link, sub);
   fs.renameSync(sub, link);
