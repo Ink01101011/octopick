@@ -1,0 +1,9 @@
+# The compiler that writes python/src/octopick/_generated. Another version or another runtime is refused.
+# runtime_sha256 is what the compiler says of its runtime; the wheel of that runtime on PyPI has runtime_wheel_sha256
+# and is not needed: the runtime is part of the generated files.
+# Checked: version and runtime_sha256. repository, commit and runtime_wheel_sha256 are information and checked by nothing.
+repository=https://github.com/Ink01101011/crabpot
+commit=5114e271a6dc8958d75f621439c7a8f6bd12798a
+version=1.0.0
+runtime_sha256=d9ad807e02d7c60b2a3a02ae0b52e5af94783c1150e34abe5e8b9ebd671a0f1c
+runtime_wheel_sha256=606eb32a309b4eedb7fe3637f591bc5de81cd09df7e4a1c650a640f463392b36
