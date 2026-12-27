@@ -1,7 +1,11 @@
 # Shared fixtures
 
 Calls and their answers as data. Node (`test/fixtures.test.mjs`) and Python (`python/tests/test_fixtures.py`) make the same
-calls and must give the same answers: every double bit for bit, every list and every object in the same order.
+calls and must give the same answers, every list and every object in the same order.
+
+On one machine Node and Python agree in every bit of every double. Between two processors or system libraries the logarithm
+in a `score` can differ in its last bits, so a `score` is compared with the recorded one within 1e-12 of its size; no other
+number has a tolerance. A random case whose order hangs on scores nearer than that is not recorded.
 
 | File | Holds |
 |---|---|
@@ -23,4 +27,9 @@ the arguments reads a property. Names are those of the TypeScript source. What J
 - `{"$error": "TypeError: invalid id"}` in the place of an answer: the call throws.
 
 `node fixtures/generate.mjs` (after `npm run build`) writes the files again. The inputs do not change from run to run; read the
-difference of the answers before you commit it.
+difference of the answers before you commit it. To compare every bit on the machine you are on:
+
+```sh
+node fixtures/generate.mjs /tmp/fresh
+OCTOPICK_FIXTURES=/tmp/fresh PYTHONPATH=python/src python3 -m unittest discover -s python/tests
+```

@@ -1,7 +1,16 @@
-// node fixtures/generate.mjs: write the fixture files. The inputs are fixed; the answers are those of the built package.
+// node fixtures/generate.mjs [folder]: write the fixture files, here or into the folder. The inputs are fixed; the answers are
+// those of the built package on this machine. Files in another folder are for this machine alone: they also hold the cases
+// whose order hangs on the last bits of the scores.
 import fs from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { DeltaIndex } from 'octopick';
 import * as border from '../test/border-cases.mjs';
-import { encode, run } from './run.mjs';
+import { NEAR, encode, isNear, run } from './run.mjs';
+
+const IS_RECORDED = process.argv[2] === undefined;
+const FOLDER = IS_RECORDED ? fileURLToPath(new URL('.', import.meta.url)) : resolve(process.argv[2]);
+fs.mkdirSync(FOLDER, { recursive: true });
 
 let state = 20261227;
 function random() {
@@ -18,7 +27,53 @@ const LARGEST = Number.MAX_SAFE_INTEGER;
 const NAMES = ['a', 'b', 'cat', 'dog', '__proto__', 'constructor', 'toString', '\ud800', '\udc19', '\ue000', '\uffff', '\u{1f419}', 'é', 'e\u0301', '\0', '1', '01'];
 const WRONG = [NaN, -0, Infinity, -1, 1.5, 2 ** 53, null, undefined, '', '1', true, [], {}];
 
+/**
+ * Whether the order of a search hangs on the last bits of its scores, which another processor or system library may give
+ * otherwise: two scores as near as the tolerance of the recorded ones, unless both come from the same numbers.
+ */
+function hangsOnBits({ steps }) {
+  const index = new DeltaIndex();
+  const held = new Map();
+  for (const [call, args] of steps) {
+    try {
+      if (call === 'upsert' || call === 'document') {
+        const document = call === 'upsert' ? args[0] : { id: args[0], terms: args[1] };
+        index.upsert(document);
+        held.set(document.id, document.terms);
+      } else if (call === 'delete' && index.delete(args[0])) {
+        held.delete(args[0]);
+      } else if (call === 'lexical') {
+        const from = (id) => {
+          const weights = new Map(held.get(id));
+          const parts = [...new Set(args[0])].filter((term) => weights.has(term)).map((term) => [index.df(term), weights.get(term)]);
+          return JSON.stringify([parts, [...weights.values()].reduce((sum, weight) => sum + weight, 0)]);
+        };
+        const hits = index.lexical(args[0], Number.MAX_SAFE_INTEGER);
+        for (let i = 1; i < hits.length; i++) {
+          if (isNear(hits[i - 1].score, hits[i].score) && from(hits[i - 1].id) !== from(hits[i].id)) return true;
+        }
+      }
+    } catch (error) {
+      if (!(error instanceof TypeError)) throw error;
+    }
+  }
+  return false;
+}
+
+let refused = 0;
+/** The next case of `make` that can be recorded. */
+function recordable(make) {
+  for (;;) {
+    const item = make();
+    if (!hangsOnBits(item)) return item;
+    refused++;
+    if (!IS_RECORDED) return item;
+  }
+}
+
 function write(file, cases) {
+  const bad = IS_RECORDED && cases.find((item) => ['DeltaIndex', 'corpus'].includes(item.of) && hangsOnBits(item));
+  if (bad) throw new Error(`${file}, ${bad.name}: the order of a search hangs on scores within ${NEAR}`);
   const lines = cases.map(({ name, of, steps }) => {
     const item = { name, of, steps: steps.map(([call, args]) => [call, args === null ? null : encode(args)]) };
     const answers = run(item);
@@ -26,7 +81,7 @@ function write(file, cases) {
     // Lone surrogates as escapes: the file is valid UTF-8 for every reader.
     return JSON.stringify(item).replace(/[\u007f-\uffff]/g, (unit) => '\\u' + unit.charCodeAt(0).toString(16).padStart(4, '0'));
   });
-  fs.writeFileSync(new URL(file, import.meta.url), '[\n' + lines.join(',\n') + '\n]\n');
+  fs.writeFileSync(join(FOLDER, file), '[\n' + lines.join(',\n') + '\n]\n');
 }
 
 // projectRuns
@@ -124,12 +179,11 @@ const document = (id) => {
   return made;
 };
 for (let i = 0; i < 60; i++) {
-  const steps = Array.from({ length: 40 }, () => pick([
+  documents.push(recordable(() => ({ name: 'random changes ' + i, of: 'DeltaIndex', steps: [...Array.from({ length: 40 }, () => pick([
     () => ['upsert', [document(pick(NAMES))]], () => ['upsert', [document(pick(NAMES))]], () => ['delete', [pick(NAMES)]], () => ['has', [pick(NAMES)]],
     () => ['lexical', [some(NAMES, 0.2), int(9)]], () => ['related', [pick(NAMES)]], () => ['df', [pick(NAMES)]],
     () => ['walk', [pick(NAMES), { maxDepth: int(4), maxNodes: int(12) }]],
-  ])());
-  documents.push({ name: 'random changes ' + i, of: 'DeltaIndex', steps: [...steps, ...whole] });
+  ])()), ...whole] })));
 }
 // More hits than the selection of the best ones keeps at once.
 const many = Array.from({ length: 300 }, (_, i) => ['upsert', [{ id: 'd' + ((i * 7919) % 1000), terms: i % 3 === 0 ? [['cat', 1 + (i % 5)], ['dog', 1]] : [['cat', 1 + (i % 7)]] }]]);
@@ -215,20 +269,22 @@ write('host.json', [{ name: 'real files', of: 'nodeFileHost', steps: [
   ...['', 'sub', 'a.md', 'nowhere', 'a\0b'].map((path) => ['list', [path]]),
   ...['', 'a.md', 'empty', 'sub', 'link', 'way', 'broken', 'nowhere', 'a.md/x', 'a\0b', 'way/deep/x'].flatMap((path) => [['stat', [path]], ['realpath', [path]]]),
   ...['a.md', 'empty', 'bom', 'bad', 'sub/deep/x'].map((path) => ['read', [path, 1000, {}]]),
-  ...['odd\ud800', 'far/..', 'far/../a.md', 'a.md/', 'sub//deep/./x', 'nowhere/..'].map((path) => ['realpath', [path]]), ['read', ['odd\ud800', 1000, {}]],
+  ...['odd\ud800', 'far/..', 'far/../a.md', 'a.md/', 'sub//deep/./x', 'nowhere/..'].map((path) => ['realpath', [path]]),
+  // Read by the name that `list` gives. By another spelling of it Linux answers null: /proc names the file as it is on the disk.
+  ['read', ['odd\ufffd', 1000, {}]],
   ['read', ['a.md', 11, {}]], ['read', ['a.md', 10, {}]], ['read', ['a.md', 1000, { size: 10 }]], ['read', ['a.md', 1000, { size: 12 }]], ['read', ['a.md', 1000, { mtime: '1' }]], ['read', ['a.md', 1000, { identity: '1:1' }]],
   ['read', ['sub', 1000, {}]], ['read', ['sub', 1e6, { kind: 'file' }]], ['read', ['link', 1000, { kind: 'file' }]], ['read', ['way/deep/x', 1000, {}]], ['read', ['nowhere', 1e6, { kind: 'file' }]], ['read', ['a\0b', 1e6, { kind: 'file' }]],
 ] }]);
 
 // Random corpora
-const corpora = [];
-for (let i = 0; i < 1000; i++) {
+function corpus(name) {
   const words = NAMES.slice(0, 3 + int(6));
   const ids = Array.from({ length: 1 + int(9) }, (_, n) => (random() < 0.15 ? pick(NAMES) : 'd' + n));
   const most = pick([3, 9, 1000, 2 ** 40]);
   const steps = [...ids, ...some(ids, 0.2)].map((id) => ['document', [id, weighted(some(words, 0.5), most), some(ids, 0.2)]]);
   for (const query of [[pick(words)], some(words, 0.5)]) steps.push(['lexical', [query, pick([1, 3, 10])]], ['project', [query, pick([0.3, 0.6, 1])]]);
   steps.push(['related', [pick(ids)]], ['walk', [pick(ids), { maxDepth: 1 + int(3), maxNodes: 1 + int(9) }]], ['entries', []]);
-  corpora.push({ name: 'corpus ' + i, of: 'corpus', steps });
+  return { name, of: 'corpus', steps };
 }
-write('corpora.json', corpora);
+write('corpora.json', Array.from({ length: 1000 }, (_, i) => recordable(() => corpus('corpus ' + i))));
+console.log(`fixtures: written to ${FOLDER}; the order of ${refused} random cases hangs on the last bits, ${IS_RECORDED ? 'none of them is in' : 'they are in'}`);

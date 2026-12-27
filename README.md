@@ -85,6 +85,10 @@ guide.md 0.261
 notes.md 0.172
 ```
 
+Node and Python give the same scores, to the last bit, on one machine. Between processors or system libraries the last
+bits can differ, and with them the order of two documents whose scores are that close: do not compare scores across
+machines for equality.
+
 ### related
 
 `refs` are the things a document names. `related` gives the ids that name one of them.

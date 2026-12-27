@@ -43,3 +43,30 @@ jobs:
       - run: python -m unittest discover -s python/tests
         env:
           PYTHONPATH: python/src
+
+  # Node and Python agree in every bit on one machine. macOS also runs what the file index does only there.
+  same-bits:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: node fixtures/generate.mjs "$RUNNER_TEMP/fresh"
+      - run: OCTOPICK_FIXTURES="$RUNNER_TEMP/fresh" python -m unittest discover -s python/tests
+        env:
+          PYTHONPATH: python/src
+      - if: runner.os == 'macOS'
+        run: npm test

@@ -1,6 +1,9 @@
 """The calls of fixtures/*.json on the Python package: the answers are those of Node. fixtures/README.md has the format.
 
     PYTHONPATH=python/src python3 -m unittest discover -s python/tests
+
+The recorded scores may come from another machine: they are compared within 1e-12. With OCTOPICK_FIXTURES=<folder>, written by
+`node fixtures/generate.mjs <folder>` on this machine, every bit of every number is compared.
 """
 
 import json
@@ -9,6 +12,7 @@ import re
 import shutil
 import struct
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -16,7 +20,10 @@ import octopick
 from octopick._generated._crabpot_runtime import _JS_UNDEFINED as UNDEFINED
 from octopick.files import FileIndex, node_file_host
 
-FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
+FRESH = os.environ.get("OCTOPICK_FIXTURES")
+FIXTURES = Path(FRESH) if FRESH else Path(__file__).resolve().parents[2] / "fixtures"
+FILES = sorted(FIXTURES.glob("*.json"))
+NEAR = 0.0 if FRESH else 1e-12
 SPECIAL = {"NaN": float("nan"), "Infinity": float("inf"), "-Infinity": float("-inf"), "-0": -0.0, "undefined": UNDEFINED}
 PYTHON_NAMES = {"from": "from_", "rowCount": "row_count", "totalLength": "total_length"}
 OPTION_NAMES = {"maxDepth": "max_depth", "maxNodes": "max_nodes", "maxFileBytes": "max_file_bytes", "maxFiles": "max_files"}
@@ -59,12 +66,16 @@ FORMS = [Form("lists"), Form("tuples and Python names", tuple, names=OPTION_NAME
 def is_same(got, want):
     """Numbers by the bits of their double; lists and dicts in order; no tuple comes out."""
     if type(want) is dict:
-        return type(got) is dict and list(got) == list(want) and all(is_same(got[key], want[key]) for key in want)
+        return type(got) is dict and list(got) == list(want) and all((is_score if key == "score" else is_same)(got[key], want[key]) for key in want)
     if type(want) is list:
         return type(got) is list and len(got) == len(want) and all(map(is_same, got, want))
     if type(want) in (int, float):
         return type(got) in (int, float) and (struct.pack(">d", got) == struct.pack(">d", want) or got != got and want != want)
     return type(got) is type(want) and got == want
+
+
+def is_score(got, want):
+    return is_same(got, want) or type(got) is type(want) is float and abs(got - want) <= NEAR * max(abs(got), abs(want))
 
 
 def error_of(error):
@@ -142,14 +153,18 @@ class HostStep:
         if name == "realpath":
             real = self.host["realpath"](path)
             return None if real is None else real[len(self.folder) + 1:]
+        before = time.time_ns()
         found = self.host["stat"](path)
+        after = time.time_ns()
         if name == "read":
             return self.host["read"](path, {**(found or self.host["stat"](self.folder)), **args[2]}, args[1])
         if found is None:
             return None
         real = os.lstat(path)
-        # A file is new here: the time of the look and its number follow.
-        look = r":\d{13}:\d+" if found["kind"] == "file" else ""
+        # A file is new here, unless this machine stood still: the time of the look and its number follow.
+        changed = max(real.st_mtime_ns, real.st_ctime_ns)
+        is_old, is_young = after - changed >= 1999e6, before - changed <= 2001e6
+        look = "" if found["kind"] != "file" else r"(:\d{13}:\d+)?" if is_old and is_young else r":\d{13}:\d+" if is_young else ""
         identity = f"{real.st_dev}:{real.st_ino}:{real.st_ctime_ns}"
         right = found["mtime"] == str(real.st_mtime_ns) and re.fullmatch(identity + look, found["identity"]) is not None
         return {"kind": found["kind"], "size": found["size"] if found["kind"] == "file" else -1, "form": right}
@@ -226,7 +241,17 @@ class Fixtures(unittest.TestCase):
                         self.fail(ascii(f"{item['name']}, step {number}, {form.name}: {name} {args}\n  is {got}\n  not {want}"))
 
 
-for path in sorted(FIXTURES.glob("*.json")):
+    def test_every_file_is_there(self):
+        self.assertEqual([path.stem for path in FILES], ["corpora", "documents", "files", "host", "postings", "projection", "route", "rows"])
+
+    def test_only_a_score_has_a_tolerance(self):
+        want = [{"id": "a", "score": 0.5}, 0.25]
+        self.assertEqual(is_same([{"id": "a", "score": 0.5 + 2**-53}, 0.25], want), not FRESH)
+        for other in ([{"id": "a", "score": 0.5 + 1e-11}, 0.25], [{"id": "b", "score": 0.5}, 0.25], [{"id": "a", "score": 0.5}, 0.25 + 2**-54]):
+            self.assertFalse(is_same(other, want))
+
+
+for path in FILES:
     setattr(Fixtures, "test_" + re.sub(r"\W", "_", path.stem), lambda self, file=path.name: self.check(file))
 
 

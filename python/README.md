@@ -4,7 +4,9 @@ A small retrieval engine that you embed in your own program: documents under sta
 the references between them, and a file index on top. The package has no dependency. Python 3.11 or later.
 
 It is generated from the TypeScript source of Octopick, which carries its own copy of the runtime it needs, and it
-gives the same answers as the npm package on the shared fixtures. It is **not published**.
+gives the same answers as the npm package on the shared fixtures. Scores are equal to the last bit on one machine;
+between processors or system libraries the last bits can differ, and with them the order of two documents whose scores
+are that close. It is **not published**.
 
 ```python
 from octopick import DeltaIndex, route

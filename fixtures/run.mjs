@@ -14,6 +14,23 @@ const BACKENDS = {
   fail: () => { throw new Failure('disk'); },
 };
 
+/** Relative. A logarithm may differ in its last bit from one processor or system library to another, and a score with it. */
+export const NEAR = 1e-12;
+
+export function isNear(a, b) {
+  return a === b || Math.abs(a - b) <= NEAR * Math.max(Math.abs(a), Math.abs(b));
+}
+
+/** `answer` with each `score` that is near the one in `recorded` replaced by it. Nothing else has a tolerance. */
+export function levelled(answer, recorded) {
+  if (typeof answer !== 'object' || answer === null || typeof recorded !== 'object' || recorded === null) return answer;
+  if (Array.isArray(answer)) return answer.map((item, i) => levelled(item, recorded[i]));
+  return Object.fromEntries(Object.entries(answer).map(([key, item]) => {
+    const isScore = key === 'score' && typeof item === 'number' && typeof recorded[key] === 'number';
+    return [key, isScore ? (isNear(item, recorded[key]) ? recorded[key] : item) : levelled(item, recorded[key])];
+  }));
+}
+
 export function encode(value) {
   if (value === undefined) return { $: 'undefined' };
   if (typeof value === 'number' && (!Number.isFinite(value) || Object.is(value, -0))) return { $: Object.is(value, -0) ? '-0' : String(value) };
@@ -92,7 +109,7 @@ function filesStep() {
 
 /**
  * Real files: `make` writes them, the other calls take paths below the folder. Of time and identity the answers tell the form:
- * device:inode:ctime, and for a file, which is new here, the time of the look and its number.
+ * device:inode:ctime, and for a file changed less than two seconds ago the time of the look and its number.
  */
 function hostStep(folder) {
   const host = nodeFileHost();
@@ -112,10 +129,20 @@ function hostStep(folder) {
       const real = host.realpath(at(args[0]));
       return real === null ? null : real.slice(folder.length + 1);
     }
+    const before = Date.now();
     const found = stat(args[0]);
+    const after = Date.now();
     if (name === 'read') return host.read(at(args[0]), { ...(found ?? stat('')), ...args[2] }, args[1]);
     if (found === null) return null;
-    return { kind: found.kind, size: found.kind === 'file' ? found.size : -1, form: (found.kind === 'file' ? /^\d+ \d+:\d+:\d+:\d{13}:\d+$/ : /^\d+ \d+:\d+:\d+$/).test(found.mtime + ' ' + found.identity) };
+    const form = found.mtime + ' ' + found.identity;
+    let isRight = /^\d+ \d+:\d+:\d+$/.test(form);
+    if (found.kind === 'file') {
+      // A machine that stood still may have let the file grow old.
+      const changed = Math.max(Number(found.mtime), Number(found.identity.split(':')[2])) / 1e6;
+      const isYoung = /^\d+ \d+:\d+:\d+:\d{13}:\d+$/.test(form);
+      isRight = (isRight && after - changed >= 1999) || (isYoung && before - changed <= 2001);
+    }
+    return { kind: found.kind, size: found.kind === 'file' ? found.size : -1, form: isRight };
   };
 }
 
