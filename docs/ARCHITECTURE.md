@@ -23,4 +23,4 @@ flowchart TD
 - Persistence adapter and semantic provider are experiments until durability/quality gates pass. Native/WASM optional after profile, not mandatory.
 
 ## Cross-runtime direction
-TS is source of truth. Attempt Crabpot-generated Python and verify fixture/ABI conformance; do not maintain silently divergent hand-written implementations or advertise PyPI support before passing. Prove Node 20/24 Linux and Apple Silicon. 
+TS is source of truth. The Python package is generated from it by Crabpot and checked against shared fixtures; there is no second, hand-written implementation. Node 20/24 run on Linux and Apple Silicon. 

@@ -3,10 +3,15 @@
 A small retrieval engine that you embed in your own program: documents under stable ids, ranked by terms (BM25), with
 the references between them, and a file index on top. The package has no dependency. Python 3.11 or later.
 
+```sh
+pip install octopick
+```
+
 It is generated from the TypeScript source of Octopick, which carries its own copy of the runtime it needs, and it
 gives the same answers as the npm package on the shared fixtures. Scores are equal to the last bit on one machine;
 between processors or system libraries the last bits can differ, and with them the order of two documents whose scores
-are that close. It is **not published**.
+are that close. The API may still change before 1.0: see the
+[changelog](https://github.com/Ink01101011/octopick/blob/main/CHANGELOG.md). The npm package and the source are at <https://github.com/Ink01101011/octopick>.
 
 ```python
 from octopick import DeltaIndex, route
@@ -15,6 +20,10 @@ index = DeltaIndex()
 index.upsert({"id": "guide.md", "terms": [("memory", 2), ("search", 1)]})
 found = route({"kind": "lexical", "query": "memory", "k": 3}, {"lexical": lambda r: index.lexical([r["query"]], r["k"])})
 print([hit["id"] for hit in found["value"]])
+```
+
+```text
+['guide.md']
 ```
 
 Names are Python's (`project_runs`, `total_length`, `max_depth`), requests and answers are plain dicts and lists, and
