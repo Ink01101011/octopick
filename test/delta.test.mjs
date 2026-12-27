@@ -211,6 +211,84 @@ test('DeltaIndex.lexical keeps the best k in any order of the scores', () => {
   }
 });
 
+test('DeltaIndex.lexical answers as a scan does when nearly all documents hold a term', () => {
+  const shares = [1, 0.98, 0.9, 0.5, 0.5, 0.2, 0.05];
+  for (let seed = 0; seed < 200; seed++) {
+    const int = random(seed);
+    // Weights that differ much, differ little, or are equal: then very many documents tie.
+    const heaviest = [1, 2, 1000][seed % 3];
+    const make = (i) => {
+      const terms = shares.flatMap((share, t) => (int(1000) < share * 1000 ? [['t' + t, 1 + int(heaviest)]] : []));
+      return { id: 'id' + i, terms };
+    };
+    const documents = Array.from({ length: 20 + int(130) }, (_, i) => make(i));
+    const index = new DeltaIndex();
+    for (const document of documents) index.upsert(document);
+    for (let i = 0; i < 20; i++) {
+      const at = int(documents.length);
+      documents[at] = make(at);
+      index.upsert(documents[at]);
+    }
+    for (let i = 0; i < 8; i++) {
+      const terms = Array.from({ length: 2 + int(4) }, () => 't' + int(shares.length));
+      const k = [1, 3, 10, 1 + int(documents.length)][i % 4];
+      assert.deepEqual(index.lexical(terms, k), scan(documents, terms, k), `seed ${seed} ${terms} ${k}`);
+    }
+  }
+});
+
+test('DeltaIndex.lexical keeps the best k of a number of scores that a prime divides', () => {
+  for (const count of [7907, 7919, 2 * 7919]) {
+    const index = new DeltaIndex();
+    for (let i = 0; i < count; i++) index.upsert({ id: 'id' + i, terms: [['cat', count - i]] });
+    const all = index.lexical(['cat'], count);
+    assert.equal(all.length, count);
+    assert.deepEqual(index.lexical(['cat'], 10), all.slice(0, 10));
+    assert.deepEqual(index.lexical(['cat'], 1000), all.slice(0, 1000));
+  }
+});
+
+test('DeltaIndex.lexical looks up few more entries than its terms have postings', (t) => {
+  const range = (count, make) => Array.from({ length: count }, (_, i) => make(i));
+  const int = random(1);
+  const word = () => 'w' + Math.floor(1000 ** (int(1e6) / 1e6));
+  const pairs = (count, bits) => range(count, (j) => 'p' + j + ((bits >> j) & 1));
+  const most = [...'bcde'];
+  const cases = {
+    // Very many documents tie, so that none can be left out.
+    ties: [range(1000, (i) => ['all', 'also', 'r' + (i % 100)]), ['all', 'also', ...range(100, (i) => 'r' + i)], [10]],
+    'ties, few postings of the rare terms': [
+      range(1000, (i) => [...'abcdefgh', 'r' + (i % 100)]), [...'abcdefgh', ...range(100, (i) => 'r' + i)], [10],
+    ],
+    // Each document holds one term of every pair, so that nearly all tie. The pairs hold 5 of 12 and 5 of 11 postings.
+    'ties, 5 of 12 in rare terms': [range(960, (i) => [...'abcdefg', ...pairs(5, i)]), [...'abcdefg', ...pairs(5, 0), ...pairs(5, 31)], [10]],
+    'short, ties': [range(960, (i) => [...'abcdef', ...pairs(5, i)]), [...'abcdef', ...pairs(5, 0), ...pairs(5, 31)], [10]],
+    'short, terms in nine of ten': [
+      range(400, (i) => ['a', ...most.filter((_, j) => (i + j * 3) % 10 < 9), ...pairs(4, i)]), ['a', ...most, ...pairs(4, 0), ...pairs(4, 15)], [10],
+    ],
+    words: [range(600, () => [...new Set(range(30, word))]), [...new Set(range(200, word))], [10, 100, 500]],
+  };
+  const get = Map.prototype.get;
+  for (const [name, [texts, terms, ks]] of Object.entries(cases)) {
+    const documents = texts.map((words, i) => ({ id: 'id' + i, terms: words.map((term) => [term, 1]) }));
+    const index = new DeltaIndex();
+    for (const document of documents) index.upsert(document);
+    const postings = terms.reduce((sum, term) => sum + index.df(term), 0);
+    const limit = postings * (terms.length <= 16 ? 1.6 : 1.25) + terms.length;
+    for (const k of ks) {
+      let lookups = 0;
+      const counted = t.mock.method(Map.prototype, 'get', function (key) {
+        lookups++;
+        return get.call(this, key);
+      });
+      const hits = index.lexical(terms, k);
+      counted.mock.restore();
+      assert.ok(lookups > 0 && lookups <= limit, `${name} ${k}: ${lookups} for ${postings}`);
+      assert.deepEqual(hits, scan(documents, terms, k), `${name} ${k}`);
+    }
+  }
+});
+
 test('DeltaIndex.walk: cycles, self reference, diamond', () => {
   const all = { maxDepth: 9, maxNodes: 9 };
   const cycle = graph([['a', 'c'], ['b', 'a'], ['c', 'b']]);

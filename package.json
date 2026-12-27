@@ -25,9 +25,7 @@
     "build": "tsc -p tsconfig.json",
     "pretest": "npm run build",
     "test": "node --test test/*.test.mjs",
-    "prepack": "npm run build",
-    "benchmark:delta": "npm run build && node benchmarks/test-independent.mjs",
-    "benchmark:journal": "npm run build && node benchmarks/test-journal.mjs"
+    "prepack": "npm run build"
   },
   "keywords": ["retrieval","search","index","bm25","hybrid","graph","local-first","rag"],
   "license": "MIT",

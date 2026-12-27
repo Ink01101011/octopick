@@ -97,13 +97,20 @@ export function projectRuns(runs: readonly Run[], rowCount: number, maxShare: nu
   const projected: number[][] = [];
   let at = 0;
   for (const run of runs as readonly Run[]) {
-    const out = weightless[at]! ? withWeight(run) : run.slice();
+    projected.push(moved(weightless[at]! ? withWeight(run) : run.slice(), position));
     at++;
-    const length = out.length;
-    for (let j = 0; j < length; j += 3) out[j] = position.get(out[j]!)!;
-    projected.push(out);
   }
   return { ids, runs: projected };
+}
+
+/** `run` itself, with the place of each row in `position` for the row. */
+function moved(run: number[], position: Map<number, number>): number[] {
+  const length = run.length;
+  for (let j = 0; j < length; j += 3) {
+    const row = run[j]!;
+    run[j] = position.get(row)!;
+  }
+  return run;
 }
 
 /**

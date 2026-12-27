@@ -36,7 +36,8 @@ index.refresh()
   new hard link costs one more read.
 - A file that changed less than two seconds before a refresh is read again by the next one and reported as `changed`,
   with or without another text: the clock of a file system can be too coarse to tell two edits apart. This does not
-  cover a disk whose clock is more than two seconds behind that of this machine.
+  cover a disk whose clock is more than two seconds behind that of this machine. A file dated in the future is read
+  again and reported as `changed` by every refresh until that time has come.
 - A write through `mmap` is seen only after it is flushed or unmapped, because until then the file's times do not move.
 - Secrets are recognised by name, and the list is not complete: `.env*`, `*.pem`, `*.key`, `*.p12`, `.npmrc`, `.netrc`,
   `.pypirc`, and all in `.ssh`, `.aws` and `.git`. Others, such as `id_rsa`, `*.pfx`, `*.jks` or `prod.env`, are read

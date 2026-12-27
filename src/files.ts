@@ -309,7 +309,9 @@ export class FileIndex {
       if (listed === null) lost.push(folder);
       else for (const entry of entries) if (listed.has(entry[0])) reported.push(entry);
     }
-    for (const folder of lost) if (!reported.some((entry) => entry[0] === folder)) reported.push([folder, 'outside']);
+    const named = new Set<string>();
+    for (const entry of reported) named.add(entry[0]);
+    for (const folder of lost) if (!named.has(folder)) reported.push([folder, 'outside']);
     return reported;
   }
 

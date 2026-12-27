@@ -36,7 +36,7 @@ Node 20 or later. The package is ES modules only; TypeScript needs `moduleResolu
 `bundler`.
 
 `scripts/consumer.sh` checks this path: it packs, installs the tarball offline into an empty project and runs
-JavaScript, strict TypeScript and the examples below. It has been run on macOS only; **Linux is not checked**.
+JavaScript, strict TypeScript and the examples below. It runs on macOS and, for each pull request, on Linux.
 
 For Python, `scripts/wheel.sh <folder>` builds a wheel and a source archive of the same engine without network and
 checks them; [python/README.md](python/README.md) says what it needs. Python 3.11 or later, no dependency.
@@ -137,7 +137,8 @@ console.log(JSON.stringify(result));
   new hard link costs one more read.
 - A file that changed less than two seconds before a refresh is read again by the next one and reported as `changed`,
   with or without another text: the clock of a file system can be too coarse to tell two edits apart. This does not
-  cover a disk whose clock is more than two seconds behind that of this machine.
+  cover a disk whose clock is more than two seconds behind that of this machine. A file dated in the future is read
+  again and reported as `changed` by every refresh until that time has come.
 - A write through `mmap` is seen only after it is flushed or unmapped, because until then the file's times do not move.
 - Secrets are recognised by name, and the list is not complete: `.env*`, `*.pem`, `*.key`, `*.p12`, `.npmrc`, `.netrc`,
   `.pypirc`, and all in `.ssh`, `.aws` and `.git`. Others, such as `id_rsa`, `*.pfx`, `*.jks` or `prod.env`, are read
@@ -172,7 +173,7 @@ console.log(JSON.stringify(projectRuns([[2, 2, 1], [7, 1, 3]], 100)));
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Roadmap and release gates](docs/ROADMAP.md)
-- [Measurements of the earlier prototype](benchmarks/README.md)
+- [Measurements](benchmarks/README.md)
 - [Contributing](CONTRIBUTING.md)
 
 MIT.

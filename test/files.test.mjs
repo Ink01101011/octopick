@@ -469,6 +469,17 @@ test('files: a root or folder replaced by a link during a refresh gives nothing 
   }
 });
 
+test('host: stat takes the time before it looks at the file', (t) => {
+  const { at, put } = bed(t, { 'a.md': 'cat' });
+  // The file changes while the time is asked for: the look comes after it and sees the change.
+  const now = Date.now;
+  t.mock.method(Date, 'now', () => {
+    put('a.md', 'cat dog');
+    return now();
+  });
+  assert.equal(nodeFileHost().stat(at('a.md')).size, 7);
+});
+
 test('host: read takes only the file it was told of', (t) => {
   const { root, away, at, put } = bed(t, { 'a.md': 'cat', 'sub/x.md': 'planted' });
   const host = nodeFileHost();
