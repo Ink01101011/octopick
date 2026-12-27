@@ -2,61 +2,173 @@
 
 **One engine. Many ways to find.**
 
-A lightweight, local-first, embeddable adaptive retrieval engine. Octopick selects an explicit retrieval path for an exact key, lexical query, relationship, or optional semantic provider. The core owns no files, database, network, embeddings, or application-specific memory.
+A small retrieval engine that you embed in your own program. It keeps documents under stable ids, ranks them by
+terms (BM25), follows the references between them, and sends each request to the kind of search you name: exact,
+lexical, related or semantic. The core reads no files, opens no network connection, holds no model and has no runtime
+dependency. You supply the tokenizing, the storage and, if you want one, a semantic provider.
 
-> **Status:** experimental 0.1.0-alpha.0 source. Unpublished. The package is deliberately private while the release gates are open. Graph adjacency, sparse lexical projection and in-memory delta updates work; persistent storage, a real vector provider, and Python distribution are not yet shipped.
+> **Status:** 0.1.0-alpha.0, experimental, **not published**. `private: true` keeps it from being published by accident.
 
-## Quick start (from source)
+| Part | State |
+|---|---|
+| `DeltaIndex` (`upsert`, `delete`, `has`, `df`, `lexical`, `related`, `walk`), `projectRuns`, `route` | works |
+| `RowTable`, `PostingTable` | works |
+| `FileIndex` (`octopick/files`), `nodeFileHost` (`octopick/node`) | works, [with limits](#limits-of-the-file-index) |
+| Python package ([python/](python/README.md)) | works, built from a clone; not on PyPI |
+| Persistent storage, a semantic provider | not there |
 
-Requires Node 20+ as the target; verify Node 20 and 24 before release. Install dev tools, build and run tests:
+## Install
+
+It is not on npm yet, so `npm install octopick` does not give you this package. Build a tarball from a clone and
+install that:
 
 ```sh
+git clone https://github.com/Ink01101011/octopick.git
+cd octopick
+git checkout release/0.1.0
 npm ci
-npm test
 npm pack
+cd ../your-project
+npm install ../octopick/octopick-0.1.0-alpha.0.tgz
 ```
 
-The resulting local tarball can be installed in another project without adding runtime dependencies.
+Node 20 or later. The package is ES modules only; TypeScript needs `moduleResolution` `node16`, `nodenext` or
+`bundler`.
+
+`scripts/consumer.sh` checks this path: it packs, installs the tarball offline into an empty project and runs
+JavaScript, strict TypeScript and the examples below. It has been run on macOS only; **Linux is not checked**.
+
+For Python, `scripts/wheel.sh <folder>` builds a wheel and a source archive of the same engine without network and
+checks them; [python/README.md](python/README.md) says what it needs. Python 3.11 or later, no dependency.
+
+## One example per kind of search
+
+`route` calls the backend of `request.kind` and says which one answered. A kind without a backend throws: that is
+"unsupported", not "nothing found". What a backend throws reaches you unchanged.
+
+### exact
 
 ```ts
 import { DeltaIndex, route } from "octopick";
 
 const index = new DeltaIndex();
-index.upsert({
-  id: "guide.md",
-  terms: new Map([["memory", 2], ["search", 1]]),
-  refs: ["docs"]
-});
+index.upsert({ id: "guide.md", terms: [["memory", 2], ["search", 1]] });
+
+const found = route({ kind: "exact", query: "guide.md" }, { exact: r => index.has(r.query) });
+console.log(JSON.stringify(found));
+```
+
+```text
+{"route":"exact","value":true}
+```
+
+### lexical
+
+Terms come in as `[term, weight]` pairs; the weight is a positive integer, for example how often the term occurs.
+
+```ts
+import { DeltaIndex, route } from "octopick";
+
+const index = new DeltaIndex();
+index.upsert({ id: "guide.md", terms: [["memory", 2], ["search", 1]] });
+index.upsert({ id: "notes.md", terms: [["memory", 1], ["food", 3]] });
 
 const result = route(
   { kind: "lexical", query: "memory", k: 3 },
-  { lexical: request => index.lexical([request.query], request.k) }
+  { lexical: r => index.lexical([r.query], r.k) },
 );
-console.log(result.value);
-console.log(index.related("docs"));
+console.log(result.value.map(hit => `${hit.id} ${hit.score.toFixed(3)}`).join("\n"));
 ```
 
-Callers supply tokenization and, where needed, ranking policy and storage. The package does not guess whether natural language is an exact identifier; a missing backend is not the same as a legitimate empty result.
+```text
+guide.md 0.261
+notes.md 0.172
+```
 
-## Evidence
+### related
 
-Prior POC on Bantamkit release/1.0.0 (commit `7a760ea689482f8617cdd3a682abbf2ce8a418be`), Linux/Node 24.24.0, warm OS caches; 10,000 synthetic facts, 100 mixed requests per variant:
+`refs` are the things a document names. `related` gives the ids that name one of them.
 
-| Variant | Fresh store p50 | Reused store p50 |
-|---|---:|---:|
-| Original | 7.9436 ms | 5.5102 ms |
-| Inline POC | 2.5256 ms | 0.1639 ms |
-| Installed standalone prototype | 2.2648 ms | 0.1695 ms |
+```ts
+import { DeltaIndex, route } from "octopick";
 
-71.5% lower mixed p50 in fresh store objects (not OS startup); 96.9% lower reused. Not a general speed guarantee. Raw original POC results in `benchmarks/results/`; current reruns may vary. Some broad/miss p95 regress, and sidecar creation/refresh is excluded from per-query time.
+const index = new DeltaIndex();
+index.upsert({ id: "guide.md", terms: [["memory", 1]], refs: ["docs"] });
+index.upsert({ id: "api.md", terms: [["types", 1]], refs: ["docs"] });
 
-267 real TS/Markdown files, 9.26 MB: indexed ranked lookup plus hit-body read p50 0.2185ms vs cached exhaustive ranked scan 1.0143ms (78.5% lower), plus up-front index cost; not a comparison to grep/regex.
+const result = route({ kind: "related", query: "docs" }, { related: r => index.related(r.query) });
+console.log(JSON.stringify(result));
+```
+
+```text
+{"route":"related","value":["api.md","guide.md"]}
+```
+
+### semantic
+
+Octopick has no semantic provider. Give `semantic` your own, or ask for the lexical fallback. The fallback is only
+used when you ask for it and there is no `semantic` backend; an error from a provider is not replaced by it.
+
+```ts
+import { DeltaIndex, route } from "octopick";
+
+const index = new DeltaIndex();
+index.upsert({ id: "guide.md", terms: [["memory", 1]] });
+
+const result = route(
+  { kind: "semantic", query: "memory", fallback: "lexical" },
+  { lexical: r => index.lexical([r.query]).map(hit => hit.id) },
+);
+console.log(JSON.stringify(result));
+```
+
+```text
+{"route":"lexical","value":["guide.md"]}
+```
+
+## Limits of the file index
+
+- `refresh` reads a file again when its kind, size, modification time or identity changes; with `nodeFileHost` the
+  identity includes ctime, so an edit that puts the old modification time back is still seen, and a changed mode or a
+  new hard link costs one more read.
+- A file that changed less than two seconds before a refresh is read again by the next one and reported as `changed`,
+  with or without another text: the clock of a file system can be too coarse to tell two edits apart. This does not
+  cover a disk whose clock is more than two seconds behind that of this machine.
+- A write through `mmap` is seen only after it is flushed or unmapped, because until then the file's times do not move.
+- Secrets are recognised by name, and the list is not complete: `.env*`, `*.pem`, `*.key`, `*.p12`, `.npmrc`, `.netrc`,
+  `.pypirc`, and all in `.ssh`, `.aws` and `.git`. Others, such as `id_rsa`, `*.pfx`, `*.jks` or `prod.env`, are read
+  when `extensions` asks for them; add them to `ignore`. A hard link with an ordinary name to a secret file is read like
+  any other file.
+- `ignore` compares names exactly, also on a disk that does not tell case or the composed and decomposed form of a letter
+  apart: write them as a listing of the folder gives them.
+- `skipped` names only what its folder still lists at the end of the refresh. A folder that was replaced meanwhile is
+  named `outside`, without its entries. When a folder is swapped for a link and back within one tick of a coarse clock,
+  names (never text) from the other folder can still reach `skipped`.
+- `maxFiles` bounds the files that are held, not the entries that are looked at, and each look costs more the deeper the
+  folder: a tree with very many entries, or very deep, takes long.
+- On Linux, `nodeFileHost` needs `/proc`; without it no file is read and each is reported `unreadable`.
+
+## Smaller search space for your own scoring
+
+`projectRuns` keeps only the rows that a query can touch. A run is a flat list of
+`[firstRow, rowCount, weight, ...]`. `null` means "score every row" (damaged input, or too many rows to be worth
+it), never "nothing found".
+
+```ts
+import { projectRuns } from "octopick";
+
+console.log(JSON.stringify(projectRuns([[2, 2, 1], [7, 1, 3]], 100)));
+```
+
+```text
+{"ids":[2,3,7],"runs":[[0,2,1],[2,1,3]]}
+```
 
 ## Development
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Roadmap and release gates](docs/ROADMAP.md)
-- [Benchmark reproduction](benchmarks/README.md)
+- [Measurements of the earlier prototype](benchmarks/README.md)
 - [Contributing](CONTRIBUTING.md)
 
-Built from the standalone proof of concept in [Bantamkit #399](https://github.com/Ink01101011/bantamkit/issues/399), [#400](https://github.com/Ink01101011/bantamkit/issues/400) and [#401](https://github.com/Ink01101011/bantamkit/issues/401). MIT.
+MIT.

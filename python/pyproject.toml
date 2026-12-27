@@ -1,0 +1,30 @@
+# Build with scripts/wheel.sh: it puts LICENSE and THIRD_PARTY_NOTICES.txt of the repository root beside this file
+# first, so a build of this folder alone stops at the missing licence files.
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "octopick"
+# The version of package.json in Python's spelling; scripts/wheel.sh refuses another one.
+version = "0.1.0a0"
+description = "A zero-runtime-dependency, embeddable adaptive retrieval engine. One engine. Many ways to find."
+readme = "README.md"
+requires-python = ">=3.11"
+# Octopick is MIT. The runtime generated into the package carries parts under the other terms; see the notices.
+license = "MIT AND BSD-3-Clause AND SunPro AND Unicode-3.0"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.txt"]
+keywords = ["retrieval", "search", "index", "bm25", "local-first"]
+# Not published: PyPI refuses an upload that has this classifier.
+classifiers = ["Development Status :: 3 - Alpha", "Private :: Do Not Upload"]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/Ink01101011/octopick"
+Issues = "https://github.com/Ink01101011/octopick/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+octopick = ["py.typed"]
