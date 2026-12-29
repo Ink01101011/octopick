@@ -10,8 +10,8 @@ pip install octopick
 It is generated from the TypeScript source of Octopick, which carries its own copy of the runtime it needs, and it
 gives the same answers as the npm package on the shared fixtures. Scores are equal to the last bit on one machine;
 between processors or system libraries the last bits can differ, and with them the order of two documents whose scores
-are that close. The API may still change before 1.0: see the
-[changelog](https://github.com/Ink01101011/octopick/blob/main/CHANGELOG.md). The npm package and the source are at <https://github.com/Ink01101011/octopick>.
+are that close. The npm package and the source are at <https://github.com/Ink01101011/octopick>; what changed is in the
+[changelog](https://github.com/Ink01101011/octopick/blob/main/CHANGELOG.md).
 
 ```python
 from octopick import DeltaIndex, route
@@ -60,6 +60,11 @@ index.refresh()
 - `max_files` bounds the files that are held, not the entries that are looked at, and each look costs more the deeper the
   folder: a tree with very many entries, or very deep, takes long.
 - On Linux, `node_file_host` needs `/proc`; without it no file is read and each is reported `unreadable`.
+
+## Versions
+
+Versions follow semantic versioning; the npm and the PyPI package of one release have the same number. What is covered
+and what is not: [Versions](https://github.com/Ink01101011/octopick/blob/main/README.md#versions).
 
 ## Build
 

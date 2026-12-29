@@ -2,6 +2,8 @@ name: test
 
 on:
   pull_request:
+  push:
+    branches: [main, 'release/**']
   workflow_dispatch:
 
 permissions:
@@ -70,3 +72,26 @@ jobs:
           PYTHONPATH: python/src
       - if: runner.os == 'macOS'
         run: npm test
+
+  # python/src/octopick/_generated is what src/ gives with the compiler that python/host/crabpot.pin names.
+  generated-python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      # The published binary, checked against the hash below before it is unpacked: a new compiler version needs a new hash.
+      - name: Fetch crabpot
+        env:
+          CRABPOT_SHA512: 16aefcbd277b64a60f2aeb2c8c9363b42726822f2a3a1bbdc0f20fed41b36c06935dc4d7de385bf0be627ae7942206198f2f46c108a32fce28f2a773e72114ce
+        run: |
+          version=$(sed -n 's/^version=//p' python/host/crabpot.pin)
+          cd "$RUNNER_TEMP"
+          npm pack --silent "@crabpot/cli-linux-x64@$version"
+          echo "$CRABPOT_SHA512  crabpot-cli-linux-x64-$version.tgz" | sha512sum --check
+          tar -xzf "crabpot-cli-linux-x64-$version.tgz"
+      - run: CRABPOT_BIN="$RUNNER_TEMP/package/bin/crabpot" bash scripts/generate-python.sh --check

@@ -1,9 +1,9 @@
 # Changelog
 
-## 0.1.0
+## 1.0.0
 
-The first release. One engine, from the same TypeScript source for npm and for PyPI, without a runtime dependency. The API
-may still change before 1.0.
+The first release. One engine, from the same TypeScript source for npm and for PyPI, without a runtime dependency. From
+this release on, versions follow [semantic versioning](https://github.com/Ink01101011/octopick/blob/main/README.md#versions).
 
 - `DeltaIndex`: documents under stable ids, `upsert` and `delete` of one document, BM25 ranking, references between
   documents (`related`, `walk`).
