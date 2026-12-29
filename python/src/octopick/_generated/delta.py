@@ -590,11 +590,11 @@ class DeltaIndex(_JsObject):
         self.total = 0
 
     @property
-    def size(self) -> object:
+    def size(self: _JsAny) -> object:
         return _js_size(self.docs)
 
     @property
-    def totalLength(self) -> object:
+    def totalLength(self: _JsAny) -> object:
         return self.total
 
     def has(self, id_):

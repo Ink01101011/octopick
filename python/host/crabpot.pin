@@ -3,7 +3,7 @@
 # and is not needed: the runtime is part of the generated files.
 # Checked: version and runtime_sha256. repository, commit and runtime_wheel_sha256 are information and checked by nothing.
 repository=https://github.com/Ink01101011/crabpot
-commit=5114e271a6dc8958d75f621439c7a8f6bd12798a
-version=1.0.0
-runtime_sha256=d9ad807e02d7c60b2a3a02ae0b52e5af94783c1150e34abe5e8b9ebd671a0f1c
-runtime_wheel_sha256=606eb32a309b4eedb7fe3637f591bc5de81cd09df7e4a1c650a640f463392b36
+commit=eeb719aaf9b0569449358f4347d5ee63d1009daa
+version=1.1.0
+runtime_sha256=71962938053557562b1985c0e71dfc64f40475bb3196aa511bcfba6b013b5164
+runtime_wheel_sha256=ca11a8b7d3af78462124b9f0ef0a5c05f1cd46e68ff91208fee9efb233963364

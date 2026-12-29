@@ -70,8 +70,10 @@ Where it does not help:
 - `projection`: with this small scorer, picking the rows costs about as much as scoring them. At 20% of the rows it is slower than
   scoring all of them in both runtimes. A query that touches few rows is no reason by itself: at 4% of rows it is still slower
   up to 10,000 rows in Node and up to 1,000 in Python. `projectRuns` pays when ranking one row is costly.
-- Python, 300 terms, k 10, 100,000 documents: the median is below that of the scan, but the 95th percentile is slower
-  (2.4 s against 1.5 s, from 9 samples).
+- Python, 300 terms, k 10, 100,000 documents: the median is below that of the scan, the 95th percentile is not settled. The
+  9 samples of the table gave 2.4 s against 1.5 s. Three more runs of 41 samples each, on 29 December 2026 with other work on
+  the machine, gave 1.6 to 2.3 s against 1.7 to 2.8 s, and in each of them the scan differed from itself by 16 to 36%
+  (`results/many-terms-repeat.jsonl`).
 - Python, up to 10,000 documents: a document that 10% of the others refer to is found a quarter to two thirds slower than
   by a scan (0.05 ms at 10,000), and with 100 documents a broad query is slower than a scan (0.03 ms).
 

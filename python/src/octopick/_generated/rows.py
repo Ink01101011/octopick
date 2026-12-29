@@ -30,6 +30,7 @@ from ._crabpot_runtime import (  # noqa: F401
     _js_size,
     _js_strict_eq,
     _js_sub,
+    _JsAny,
     _JsMap,
     _JsObject,
     _JsTypeError,
@@ -51,11 +52,11 @@ class RowTable(_JsObject):
         self.free = []
 
     @property
-    def size(self) -> object:
+    def size(self: _JsAny) -> object:
         return _js_size(self.rows)
 
     @property
-    def rowCount(self) -> object:
+    def rowCount(self: _JsAny) -> object:
         return _js_len(self.ids)
 
     def row(self, id_):
