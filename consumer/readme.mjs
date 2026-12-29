@@ -16,6 +16,10 @@ const dir = join(project, 'readme');
 mkdirSync(dir);
 const names = examples.map((_, i) => `example${i + 1}`);
 examples.forEach(([, code], i) => writeFileSync(join(dir, names[i] + '.ts'), code));
+// The files that the file index example reads: the README's own commands make them.
+const setups = [...text.matchAll(/^```sh\n(mkdir docs\n[\s\S]*?)^```$/gm)];
+assert.equal(setups.length, 1, 'the commands that make the example files');
+execFileSync('sh', ['-ec', setups[0][1]], { cwd: dir });
 writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({
   extends: '../tsconfig.json',
   compilerOptions: { rootDir: '.', outDir: 'out' },
@@ -23,7 +27,7 @@ writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({
 }));
 execFileSync(process.execPath, [tsc, '-p', dir], { stdio: 'inherit' });
 examples.forEach(([, , expected], i) => {
-  const printed = execFileSync(process.execPath, [join(dir, 'out', names[i] + '.js')], { encoding: 'utf8' });
+  const printed = execFileSync(process.execPath, [join(dir, 'out', names[i] + '.js')], { cwd: dir, encoding: 'utf8' });
   assert.equal(printed.trimEnd(), expected.trimEnd(), 'README example ' + (i + 1));
 });
 console.log(`consumer: ${examples.length} README examples passed`);
