@@ -1,3 +1,5 @@
+<p align="center"><img src="https://raw.githubusercontent.com/Ink01101011/octopick/main/docs/img/logo.png" alt="Octopick: a sleek purple octopus with narrow glowing eyes holds up the one page it picked." width="180"></p>
+
 # Octopick for Python
 
 A small retrieval engine that you embed in your own program: documents under stable ids, ranked by terms (BM25), with

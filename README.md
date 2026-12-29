@@ -1,4 +1,6 @@
-# 🐙 Octopick
+<p align="center"><img src="https://raw.githubusercontent.com/Ink01101011/octopick/main/docs/img/logo.png" alt="Octopick: a sleek purple octopus with narrow glowing eyes holds up the one page it picked." width="180"></p>
+
+# Octopick
 
 **Search inside your own program: add, change or delete one document without building the index again.**
 
@@ -11,6 +13,11 @@ index with a file host; you supply the tokenizing, the storage and, if you want 
 [Measurements](https://github.com/Ink01101011/octopick/blob/main/benchmarks/README.md) ·
 [Changelog](https://github.com/Ink01101011/octopick/blob/main/CHANGELOG.md) ·
 [Security](https://github.com/Ink01101011/octopick/blob/main/SECURITY.md)
+
+<img src="https://raw.githubusercontent.com/Ink01101011/octopick/main/docs/img/how-it-works.png" alt="How Octopick works. Your documents go in as terms and references; you add, change or delete one at a time. Your program names the kind of search: exact, this very id; lexical, ranked by terms; related, along references; or semantic, with a provider you bring. The ids that match come out, with scores when they are ranked." width="100%">
+
+Documents go in one change at a time, your program names the kind of search, and the ids that match come out. Three kinds are
+built in; the fourth, semantic, needs a provider that you bring.
 
 ## What it saves
 
