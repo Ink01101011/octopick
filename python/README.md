@@ -10,8 +10,8 @@ pip install octopick
 It is generated from the TypeScript source of Octopick, which carries its own copy of the runtime it needs, and it
 gives the same answers as the npm package on the shared fixtures. Scores are equal to the last bit on one machine;
 between processors or system libraries the last bits can differ, and with them the order of two documents whose scores
-are that close. The API may still change before 1.0: see the
-[changelog](https://github.com/Ink01101011/octopick/blob/main/CHANGELOG.md). The npm package and the source are at <https://github.com/Ink01101011/octopick>.
+are that close. The npm package and the source are at <https://github.com/Ink01101011/octopick>; what changed is in the
+[changelog](https://github.com/Ink01101011/octopick/blob/main/CHANGELOG.md).
 
 ```python
 from octopick import DeltaIndex, route
@@ -27,7 +27,37 @@ print([hit["id"] for hit in found["value"]])
 ```
 
 Names are Python's (`project_runs`, `total_length`, `max_depth`), requests and answers are plain dicts and lists, and
-a tuple is accepted where a list is expected. `RowTable.from_` and `PostingTable.from_` rebuild a stored table.
+a tuple is accepted where a list is expected.
+
+- A wrong argument raises `TypeError`, whose text may change; `project_runs` and `from_` answer `None` instead. A kind
+  without a backend raises an `Exception` that is no `TypeError`, with the message `unsupported route: <kind>`.
+- The lexical fallback receives only `kind`, `query`, `k` and `fallback`. Ties are ordered by id, by UTF-16 code units,
+  as in Node, which is not the order of Python's `sorted` for characters outside the basic plane.
+- An index or a table is not safe for use by several threads at once: put a lock around it.
+- Pickling or copying an index is not supported: store the documents, or `entries()`.
+
+## Stored tables
+
+What `entries()` of `RowTable` and `PostingTable` returns can be stored as JSON. Every later 1.x reads it with `from_`,
+whether Python or Node wrote it. `from_` answers `None` for a shape it does not know. It cannot tell that entries are
+missing: keep your own version mark and checksum beside the data.
+
+```python
+import json
+
+from octopick import PostingTable, RowTable
+
+rows, postings = RowTable(), PostingTable()
+postings.change(rows.add("guide.md"), [], [("memory", 2)])
+
+stored = json.dumps({"rows": rows.entries(), "postings": postings.entries()})
+read = json.loads(stored)
+print(RowTable.from_(read["rows"]).id(0), PostingTable.from_(read["postings"]).runs("memory"))
+```
+
+```text
+guide.md [0, 1, 2]
+```
 
 The file index is `octopick.files`:
 
@@ -51,7 +81,8 @@ index.refresh()
 - Secrets are recognised by name, and the list is not complete: `.env*`, `*.pem`, `*.key`, `*.p12`, `.npmrc`, `.netrc`,
   `.pypirc`, and all in `.ssh`, `.aws` and `.git`. Others, such as `id_rsa`, `*.pfx`, `*.jks` or `prod.env`, are read
   when `extensions` asks for them; add them to `ignore`. A hard link with an ordinary name to a secret file is read like
-  any other file.
+  any other file. A 1.x may add names to this list.
+- The `identity` that a file host gives is opaque: compare it, do not parse it.
 - `ignore` compares names exactly, also on a disk that does not tell case or the composed and decomposed form of a letter
   apart: write them as a listing of the folder gives them.
 - `skipped` names only what its folder still lists at the end of the refresh. A folder that was replaced meanwhile is
@@ -60,6 +91,12 @@ index.refresh()
 - `max_files` bounds the files that are held, not the entries that are looked at, and each look costs more the deeper the
   folder: a tree with very many entries, or very deep, takes long.
 - On Linux, `node_file_host` needs `/proc`; without it no file is read and each is reported `unreadable`.
+
+## Versions
+
+Versions follow semantic versioning; the npm and the PyPI package of one release have the same number. The names in
+`__all__` are covered, with options in the spelling shown here; an unknown option is ignored. All of what is covered and
+what is not: [Versions](https://github.com/Ink01101011/octopick/blob/main/README.md#versions).
 
 ## Build
 

@@ -1,18 +1,28 @@
-# Milestone 0.1.0
+# Roadmap
 
-| Group | Issue work | Exit criteria |
+## What 1.0.0 has
+
+- `DeltaIndex`: add, replace and delete one document; BM25 ranking; references between documents.
+- `route`: exact, lexical, related and semantic requests, with no silent fallback.
+- `projectRuns`, `RowTable`, `PostingTable`: parts for a ranking and a storage of your own.
+- `FileIndex` with `nodeFileHost`: the files of one folder, searchable.
+- The same engine for npm and for PyPI, without a runtime dependency.
+
+## What may come
+
+Neither of these is promised or dated. Each ships only when it passes its test; if it does not, it is left out.
+
+| Idea | Issue | It ships when |
 |---|---|---|
-| A | Build, public API, distribution | Typechecked TS, npm tarball external install, Node 20/24 matrix, no runtime deps |
-| A | Sparse correctness and query router | Exact ordered output parity; dense/invalid fallback; explicit routes; no p95 regression broad/miss |
-| B | Delta index and graph | Stable IDs, add/update/delete, independent scan/rebuild parity, graph adjacency and range joins |
-| B | Durable optional journal | Crash/torn tail, lock, checksum, atomic compaction, fsync, stale/reconcile with source |
-| C | Bantamkit adapter/integration | No reversal of dependency; Markdown authoritative; usage/layers/repair/duplicate/budget parity; actual mixed p50 -50% target, -80% stretch |
-| C | Independent file consumer | Authorized scope, ignore/secret policy, rename/delete/external edit invalidation; equivalent ranked search + build/amortization |
-| D | Crabpot integration / Python | Generated installable Python core, deterministic fixture parity, no dual source |
-| R&D | Vector/graph candidate retrieval | Held-out recall & precision; cost includes embedding and index; no mandatory vector DB |
-| Release | Release gates | All above required gates and package-name recheck, explicit approval before publish |
-
-Prior Bantamkit evidence: [#388–#398](https://github.com/Ink01101011/bantamkit/issues/398), [standalone #399](https://github.com/Ink01101011/bantamkit/issues/399), [delta #400](https://github.com/Ink01101011/bantamkit/issues/400), [files #401](https://github.com/Ink01101011/bantamkit/issues/401). #397 is optional research, not a blocker for a lexical-only release. Document explicitly if Python distribution is deferred; Bantamkit integration still requires both runtimes to agree.
+| An optional snapshot and journal, so that an index survives a restart | [#4](https://github.com/Ink01101011/octopick/issues/4) | A torn record, a killed writer, an interrupted compaction and outside changes lose no data and never give stale data silently, and a whole write and read is measured faster than without it |
+| A semantic (vector) provider, optional | [#9](https://github.com/Ink01101011/octopick/issues/9) | On a labelled English and Thai set that was not used for tuning, it beats the lexical ranking by the measures in the issue, with the cost of embedding counted; no network by default |
 
 ## Release policy
-The owner approves every publication. Publish the very tarball and wheel that were tested: `npm publish octopick-<version>.tgz` uploads those bytes. `npm publish` of the folder runs `prepublishOnly`, which stops unless the tree is clean and the version is not a prerelease; publishing a tarball by its path does not run it, and nothing guards an upload to PyPI. CI runs on each pull request; the local baseline is `npm ci && npm test`. No mandatory native or model dependencies.
+
+- [Semantic versioning](https://github.com/Ink01101011/octopick/blob/main/README.md#versions). The npm and the PyPI
+  package of one release have the same number.
+- The owner approves every publication. What is published is the files that were tested, not a new build:
+  [the steps](RELEASE.md).
+- A release needs: the tests on Node and Python, the check of the packed npm package in an empty project, the build
+  and check of the wheel, and the check that the generated Python is what the source gives.
+- No mandatory native code and no mandatory model.
