@@ -1,0 +1,94 @@
+# What python/host/adapters.py gives the compiled src/node.ts in the place of Node. The other modules need nothing.
+generator = "crabpot"
+shipped_note = "# The Python side of the Node functions that src/node.ts calls. Its source is python/host/adapters.py."
+adapter_source = "adapters.py"
+
+[[adapter]]
+module = "node:fs"
+name = "accessSync"
+py_name = "access_sync"
+kind = "function"
+why = "asks the system, not the mode bits, whether a file can be read"
+
+[[adapter]]
+module = "node:fs"
+name = "closeSync"
+py_name = "close_sync"
+kind = "function"
+why = "closes the file that openSync opened"
+
+[[adapter]]
+module = "node:fs"
+name = "fstatSync"
+py_name = "fstat_sync"
+kind = "function"
+why = "stat of the open file"
+
+[[adapter]]
+module = "node:fs"
+name = "lstatSync"
+py_name = "lstat_sync"
+kind = "function"
+why = "stat of the link itself"
+
+[[adapter]]
+module = "node:fs"
+name = "openSync"
+py_name = "open_sync"
+kind = "function"
+why = "opens with the flags that refuse a link"
+
+[[adapter]]
+module = "node:fs"
+name = "readdirSync"
+py_name = "readdir_sync"
+kind = "function"
+why = "the names in a folder, invalid UTF-8 as U+FFFD"
+
+[[adapter]]
+module = "node:fs"
+name = "readlinkSync"
+py_name = "readlink_sync"
+kind = "function"
+why = "where /proc says an open file is"
+
+[[adapter]]
+module = "node:fs"
+name = "readSync"
+py_name = "read_sync"
+kind = "function"
+why = "fills a part of the buffer"
+
+[[adapter]]
+module = "node:fs"
+name = "realpathSync"
+py_name = "realpath_sync"
+kind = "function"
+why = "fails for a path that is not there"
+
+[[adapter]]
+module = "node:fs"
+name = "constants"
+py_name = "FS_CONSTANTS"
+kind = "constant"
+why = "the flags of this system"
+
+[[adapter]]
+module = "node:fs"
+name = "BigIntStats"
+py_name = "BigIntStats"
+kind = "class"
+methods = ["isDirectory", "isFile", "isSymbolicLink"]
+why = "sizes and times without rounding"
+
+[[adapter]]
+name = "Buffer.alloc"
+py_name = "buffer_alloc"
+kind = "function"
+why = "room for the bytes of a file"
+
+[[adapter]]
+name = "process.platform"
+py_name = "process_platform"
+kind = "function"
+why = "macOS and Linux refuse a link with another flag"

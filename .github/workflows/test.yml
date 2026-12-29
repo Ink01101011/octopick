@@ -1,0 +1,97 @@
+name: test
+
+on:
+  pull_request:
+  push:
+    branches: [main, 'release/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 24]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: bash scripts/consumer.sh
+
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.13']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover -s python/tests
+        env:
+          PYTHONPATH: python/src
+
+  # Node and Python agree in every bit on one machine. macOS also runs what the file index does only there.
+  same-bits:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.13'
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: node fixtures/generate.mjs "$RUNNER_TEMP/fresh"
+      - run: OCTOPICK_FIXTURES="$RUNNER_TEMP/fresh" python -m unittest discover -s python/tests
+        env:
+          PYTHONPATH: python/src
+      - if: runner.os == 'macOS'
+        run: npm test
+
+  # python/src/octopick/_generated is what src/ gives with the compiler that python/host/crabpot.pin names.
+  generated-python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      # The published binary, checked against the hash below before it is unpacked: a new compiler version needs a new hash.
+      - name: Fetch crabpot
+        env:
+          CRABPOT_SHA512: bf99c9e16c139de26e3ccb067219992e330447c638b5798078e016bb5d97cb7472a5e3ea6e25b62563a994034969bcb0be0f488a5158b2e21e4e56409f4d7e5e
+        run: |
+          version=$(sed -n 's/^version=//p' python/host/crabpot.pin)
+          cd "$RUNNER_TEMP"
+          npm pack --silent "@crabpot/cli-linux-x64@$version"
+          echo "$CRABPOT_SHA512  crabpot-cli-linux-x64-$version.tgz" | sha512sum --check
+          tar -xzf "crabpot-cli-linux-x64-$version.tgz"
+      - run: CRABPOT_BIN="$RUNNER_TEMP/package/bin/crabpot" bash scripts/generate-python.sh --check

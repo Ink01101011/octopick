@@ -2,25 +2,42 @@
 
 ```mermaid
 flowchart TD
-  App[Bantamkit / other consumers] --> API[Typed in-process API]
-  API --> Router[Explicit adaptive router]
+  App[Your program] --> API[Typed in-process API]
+  API --> Router[route: the caller names the kind]
+  API --> Files[FileIndex]
   Router --> Exact[Exact key]
-  Router --> Lexical[Sparse lexical / BM25]
-  Router --> Graph[Related / adjacency]
-  Router -. optional .-> Vector[Semantic provider]
-  Exact --> Delta[Stable IDs / delta index]
+  Router --> Lexical[Lexical: BM25]
+  Router --> Related[Related: references]
+  Router -. your own .-> Semantic[Semantic provider]
+  Files --> Delta[DeltaIndex: stable ids]
+  Files --> Host[FileHost: nodeFileHost or your own]
+  Exact --> Delta
   Lexical --> Delta
-  Graph --> Delta
-  Delta -. future .-> Storage[Snapshot / journal adapter]
+  Related --> Delta
 ```
 
-## Boundary
-- Octopick pure TypeScript core: synchronous dispatch, candidate projection, generic ranking and stable-ID in-memory postings/adjacency. No runtime dependency, no mandatory DB, no model, no network.
-- Adapters own canonical sources, authorization, tokenization, ranking policy, persistent generation/rebuild and error classification. Bantamkit owns Markdown, usage events, memory layers, duplicate checks, budget, external-edit reconciliation and TS/Python scoring parity.
-- Route kind is caller-supplied. No implicit semantic fallback; explicit lexical fallback only for unsupported semantic provider. Real provider errors propagate.
-- `projectRuns` returns null for dense/invalid input so the caller retains the original safe route. Preserve global corpus n/total/df, ordering and weights when projecting.
-- Stable document IDs allow local updates, unlike global name ordinals. In-memory index is derived, not a durable system of record.
-- Persistence adapter and semantic provider are experiments until durability/quality gates pass. Native/WASM optional after profile, not mandatory.
+`route` only calls the backend that you give it for the kind of the request; the arrows to `DeltaIndex` show the usual
+wiring, not a fixed one. `projectRuns`, `RowTable` and `PostingTable` stand beside it, for a program with a ranking or
+a storage of its own.
 
-## Cross-runtime direction
-TS is source of truth. Attempt Crabpot-generated Python and verify fixture/ABI conformance; do not maintain silently divergent hand-written implementations or advertise PyPI support before passing. Prove Node 20/24 Linux and Apple Silicon. 
+## Boundaries
+
+- The engine is TypeScript without a runtime dependency. It is synchronous, needs no database and no model, and opens no
+  network connection.
+- It reads no file system by itself. `FileIndex` reads through a `FileHost`; `nodeFileHost` (`octopick/node`) is the one
+  that comes with the package.
+- Your program owns the source of the documents, who may see them, how text becomes terms, the ranking policy around
+  the scores, persistence and what to do with an error. [bantamkit](https://github.com/Ink01101011/bantamkit) is one
+  program that uses Octopick this way.
+- A request names its kind. There is no silent fallback: lexical stands in for semantic only when the request asks for
+  it and there is no semantic backend. An error of a provider reaches the caller.
+- `projectRuns` returns `null` for damaged input and for a query that touches too many rows, so the caller keeps its
+  full path. It does not change the counts of the whole corpus, the order or the weights.
+- Ids are stable, so one document changes without renumbering the others. The index is held in memory and derived from
+  your documents; it is not a system of record.
+
+## One source, two languages
+
+TypeScript is the source of truth. The Python package is generated from it by
+[crabpot](https://github.com/Ink01101011/crabpot), with a small hand-written layer for Python names, and both are
+checked against the same fixtures. There is no second, hand-written implementation.

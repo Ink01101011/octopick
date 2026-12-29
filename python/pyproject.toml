@@ -1,0 +1,44 @@
+# Build with scripts/wheel.sh: it puts LICENSE and THIRD_PARTY_NOTICES.txt of the repository root beside this file
+# first, so a build of this folder alone stops at the missing licence files.
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "octopick"
+# The version of package.json in Python's spelling; scripts/wheel.sh refuses another one.
+version = "1.0.0"
+description = "A zero-runtime-dependency, embeddable adaptive retrieval engine. One engine. Many ways to find."
+readme = "README.md"
+requires-python = ">=3.11"
+# Octopick is MIT. The runtime generated into the package carries parts under the other terms; see the notices.
+license = "MIT AND BSD-3-Clause AND SunPro AND Unicode-3.0"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.txt"]
+keywords = ["retrieval", "search", "index", "bm25", "local-first"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Intended Audience :: Developers",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Software Development :: Libraries",
+  "Topic :: Text Processing :: Indexing",
+  "Typing :: Typed",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/Ink01101011/octopick"
+Repository = "https://github.com/Ink01101011/octopick"
+Changelog = "https://github.com/Ink01101011/octopick/blob/main/CHANGELOG.md"
+Issues = "https://github.com/Ink01101011/octopick/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+octopick = ["py.typed"]
