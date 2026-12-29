@@ -6,7 +6,7 @@ file; they are collected here.
 
 ------------------------------------------------------------------------------
 
-1. crabpot 1.0.0 runtime (every file of octopick/_generated/ that no other entry names)
+1. crabpot 1.1.0 runtime (every file of octopick/_generated/ that no other entry names)
 
 MIT License
 
