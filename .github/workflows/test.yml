@@ -87,7 +87,7 @@ jobs:
       # The published binary, checked against the hash below before it is unpacked: a new compiler version needs a new hash.
       - name: Fetch crabpot
         env:
-          CRABPOT_SHA512: 16aefcbd277b64a60f2aeb2c8c9363b42726822f2a3a1bbdc0f20fed41b36c06935dc4d7de385bf0be627ae7942206198f2f46c108a32fce28f2a773e72114ce
+          CRABPOT_SHA512: bf99c9e16c139de26e3ccb067219992e330447c638b5798078e016bb5d97cb7472a5e3ea6e25b62563a994034969bcb0be0f488a5158b2e21e4e56409f4d7e5e
         run: |
           version=$(sed -n 's/^version=//p' python/host/crabpot.pin)
           cd "$RUNNER_TEMP"
